@@ -3,8 +3,11 @@ Current version: **v1.3** · ITOC · IT Operations Center — Sulaiman Al Rajhi 
 
 Arabic RTL web platform (Google Apps Script + Google Sheets) for contact data of companies, vendors and partners. Access: @sr.edu.sa only; every sign-in logged to the `AccessLog` tab.
 
+## Access
+Platform link (SRU accounts only): https://ictsru.github.io/dir/ → opens the Apps Script web app. The landing page (`index.html`) reads `VERSION` live.
+
 ## Automatic deployment
-Every push to `main` that changes `src/` or `assets/` runs `.github/workflows/deploy.yml`:
+Every push to `main` that changes `src/`, `assets/` or `index.html` runs `.github/workflows/deploy.yml`:
 1. bumps the version (x.9 → (x+1).0; manual run with *major* → x.0) in `VERSION`, `src/Code.gs`, `src/Index.html`, README
 2. prepends a CHANGELOG entry built from the commit messages
 3. `clasp push` + `clasp deploy` to the existing deployment (the `/exec` URL never changes)
@@ -14,6 +17,7 @@ Required repository secrets: `CLASPRC_JSON`, `SCRIPT_ID`, `DEPLOYMENT_ID`. Never
 Prerequisite: Apps Script API enabled at https://script.google.com/home/usersettings for the account in `CLASPRC_JSON`.
 
 ## Structure
+
 | Path | Purpose |
 |---|---|
 | `src/` | Apps Script source (`Code.gs`, `Index.html`, `appsscript.json`) — edit here |

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل بيانات الاتصال للشركات · ITOC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#4a1f8a;--b:#2b3f9e;--d:#3a1464;--bg:#f4f2f9;--tx:#22203a;--mu:#6b6885}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+.brand{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:8px 20px;border-bottom:3px solid var(--p)}
+.brand img{height:40px;width:auto}
+.tech{position:relative;overflow:hidden;color:#fff;background:linear-gradient(110deg,#501e8c,#4a1f8a,#2b3f9e)}
+.tech:before,.foot:before{content:"";position:absolute;inset:0;opacity:.35;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='200'><g stroke='%238fd3ff' stroke-width='1'><path d='M30 40L120 110L240 60L350 130L480 50M120 110L160 180L300 170L350 130'/></g><g fill='white'><circle cx='30' cy='40' r='3'/><circle cx='120' cy='110' r='3'/><circle cx='240' cy='60' r='3'/><circle cx='350' cy='130' r='3'/><circle cx='480' cy='50' r='3'/><circle cx='160' cy='180' r='3'/><circle cx='300' cy='170' r='3'/></g></svg>");animation:drift 40s linear infinite}
+@keyframes drift{to{background-position:-520px 0}}
+@media (prefers-reduced-motion:reduce){.tech:before,.foot:before{animation:none}}
+.tech>div{position:relative;padding:22px 24px;text-align:center}
+.tech h1{margin:0;font-size:24px;font-weight:700}.tech small{opacity:.88}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 16px}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 18px #4a1f8a22;border-top:5px solid var(--p);max-width:520px;width:100%;padding:28px;text-align:center}
+.card img.itoc{height:90px;width:auto;margin-bottom:6px}
+.card h2{margin:6px 0 4px;color:var(--p);font-weight:700}
+.card p{color:var(--mu);margin:6px 0}
+.go{display:inline-block;margin-top:16px;background:linear-gradient(110deg,#501e8c,#2b3f9e);color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:12px 28px;border-radius:10px}
+.go:hover{opacity:.92}
+.note{font-size:13px;margin-top:16px;border-top:1px solid #eee;padding-top:12px}
+.ltr{direction:ltr}
+.foot{position:relative;overflow:hidden;color:#fff;background:linear-gradient(110deg,#3a1464,#2e2a80)}
+.foot>div{position:relative;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
+.foot .fl{background:#fff;border-radius:8px;padding:4px 12px;display:inline-flex;direction:ltr}.foot .fl img{height:34px;width:auto}
+</style>
+</head>
+<body>
+<div class="brand">
+  <img src="assets/logos/logo-sru.png" alt="جامعة سليمان الراجحي · Sulaiman Al Rajhi University">
+  <img src="assets/logos/logo-ictd.png" alt="الإدارة التنفيذية للاتصالات وتقنية المعلومات">
+</div>
+<div class="tech"><div><h1>📇 دليل بيانات الاتصال للشركات</h1><small class="ltr">Companies Contact Directory</small></div></div>
+<main>
+  <div class="card">
+    <img class="itoc" src="assets/logos/logo-itoc.png" alt="ITOC · IT Operations Center">
+    <h2>مرحباً بك</h2>
+    <p>للدخول إلى الدليل سجّل الدخول بحساب الجامعة الرسمي.</p>
+    <p class="ltr">Sign in with your official university account to continue.</p>
+    <a class="go" id="go" href="https://script.google.com/a/macros/sr.edu.sa/s/AKfycbxxgHp6l1ihCLCMFuxh8Q8PdJrBW6_RP8oDPpzQiEasSIl_wVVt1S-sKZEOP1k1BXwc/exec">🔐 الدخول بحساب الجامعة · Sign in</a>
+    <div class="note">الدخول مقصور على حسابات <b class="ltr">@sr.edu.sa</b> ويُسجَّل كل دخول.<br><span class="ltr">Access is restricted to @sr.edu.sa accounts; every sign-in is logged.</span></div>
+  </div>
+</main>
+<div class="foot"><div>
+  <span class="fl"><img src="assets/logos/logo-itoc.png" alt="ITOC"></span>
+  <span class="ltr">Companies Contact Directory <b id="v"></b></span>
+</div></div>
+<script>
+fetch('VERSION',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){document.getElementById('v').textContent='v'+t.trim()}).catch(function(){});
+</script>
+</body>
+</html>
