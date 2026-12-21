@@ -1,0 +1,14 @@
+# Changelog — Companies Contact Directory
+## v1.3 — 2026-12-21
+- Add files via upload
+
+## v1.2 — 2026-12-21
+- Typography: Cairo (Google Fonts) for the whole UI; Cairo Bold (700) for titles, card headers, table headers, numbers and contact names. Fallback: Segoe UI / Tahoma.
+
+## v1.1 — 2026-12-21
+- Added official logos: SRU (right) and ICTD (left) in the white brand bar at 40px; ITOC at bottom-left of the footer. Logos are embedded (base64) so the Apps Script page needs no external files; PNG copies in assets/logos/.
+- Footer now uses the animated network pattern. Version bumped in page badge, Code.gs, README, package name.
+
+## v1.0 — 2026-12-21
+- First release: company/contact directory (cards + table), search across all fields, filters (category/city/status), add/edit, admin-only delete, CSV export, print.
+- Backend: Google Sheet (tabs Companies, AccessLog, Lists); sign-in restricted to @sr.edu.sa, every sign-in logged (email, date, time).

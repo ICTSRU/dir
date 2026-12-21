@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.3 — 2026-12-21
+- Add files via upload
+
 ## v1.2 — 2026-12-21
 - Typography: Cairo (Google Fonts) for the whole UI; Cairo Bold (700) for titles, card headers, table headers, numbers and contact names. Fallback: Segoe UI / Tahoma.
 
