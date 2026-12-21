@@ -90,6 +90,8 @@ td.l{direction:ltr;text-align:left}
     <button class="sec" id="ex">⬇ تصدير CSV</button>
     <button class="sec" onclick="window.print()">🖨 طباعة</button>
     <button class="sec" id="imp" style="display:none">⬆ استيراد</button>
+    <button class="sec" id="usr" style="display:none">👥 المستخدمون</button>
+    <span id="rolebadge" class="tag" style="display:none;background:#efe9fa;color:var(--p);align-self:center"></span>
     <button class="sec" id="addscan">📷 من كارت</button>
     <button id="add">＋ إضافة جهة اتصال</button>
   </div>
@@ -115,7 +117,21 @@ td.l{direction:ltr;text-align:left}
     <label class="w">العنوان<input id="Address"></label>
     <label class="w">ملاحظات<textarea id="Notes" rows="2"></textarea></label>
   </div>
-  <div class="modal" id="im"><div class="box">
+  <div class="modal" id="um"><div class="box" style="max-width:860px">
+  <h2>👥 المستخدمون والصلاحيات · Users &amp; permissions</h2>
+  <table style="font-size:12.5px;margin-bottom:10px"><tr><th>الصلاحية</th><th>عرض/بحث/تصدير</th><th>إضافة وتعديل</th><th>حذف</th><th>استيراد/تراجع</th><th>إدارة المستخدمين</th></tr>
+  <tr><td><b>Admin</b> مشرف</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+  <tr><td><b>Editor</b> محرّر</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td><b>Viewer</b> مشاهد</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></table>
+  <div style="font-size:12px;color:var(--mu);margin-bottom:8px">يدخل المنصة فقط من هو مدرج هنا وحالته «نشط». التغييرات تُحفظ بزر «حفظ» في كل صف.</div>
+  <div id="ul" style="max-height:44vh;overflow:auto"></div>
+  <h3 style="margin:14px 0 6px;color:var(--p)">＋ إضافة مستخدم</h3>
+  <div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr auto;gap:8px;align-items:end">
+    <input id="ue" class="ltr" placeholder="email@sr.edu.sa"><input id="un" placeholder="الاسم · Name"><input id="us" placeholder="القطاع">
+    <select id="ur"><option>Viewer</option><option>Editor</option><option>Admin</option></select><button id="ua">إضافة</button></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="sec" id="ux">إغلاق</button></div>
+</div></div>
+<div class="modal" id="im"><div class="box">
   <h2>استيراد جهات اتصال · Import</h2>
   <p style="color:var(--mu);font-size:13px;margin:0 0 8px">ارفع ملف CSV بنفس أعمدة الدليل (Company, Company_EN, Category, Contact_Name, Job_Title, Mobile, Phone, Extension, Email, Website, City, Address, Notes, Status). لن يُكتب شيء قبل ضغط «تأكيد الاستيراد». يؤخذ نسخة احتياطية تلقائياً ويمكن التراجع.</p>
   <input type="file" id="imf" accept=".csv,text/csv">
@@ -139,7 +155,7 @@ td.l{direction:ltr;text-align:left}
 
 <? if (allowed) { ?>
 <script>
-var S={rows:[],cats:[],admin:false,view:'cards',editId:null};
+var S={rows:[],cats:[],admin:false,perms:{edit:false,del:false,imp:false,users:false},role:'Viewer',view:'cards',editId:null};
 var F=['Company','Company_EN','Category','Status','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Notes'];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -148,11 +164,16 @@ function fail(e){toast('⚠ '+(e&&e.message?e.message:e))}
 function run(fn,args,ok){google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn].apply(null,args||[])}
 
 google.script.run.withFailureHandler(function(e){$('out').innerHTML='<div class="empty" style="color:#c0392b">⚠ تعذّر تحميل البيانات · Failed to load<br><small class="ltr">'+esc(e&&e.message?e.message:e)+'</small></div>'}).withSuccessHandler(function(d){
-  S.rows=d.rows;S.cats=d.categories;S.admin=d.admin;if(d.admin)$('imp').style.display='';
+  S.rows=d.rows;S.cats=d.categories;S.admin=d.admin;S.role=d.role;S.perms=d.perms||S.perms;applyPerms(d);
   $('ver').textContent='v'+d.version;$('fv').textContent='v'+d.version;
   $('who').textContent=d.user+(d.admin?' · مشرف':'');
   fillSel();render();
 }).init();
+function applyPerms(d){
+  $('imp').style.display=S.perms.imp?'':'none';$('usr').style.display=S.perms.users?'':'none';
+  $('add').style.display=S.perms.edit?'':'none';$('addscan').style.display=S.perms.edit?'':'none';
+  var rb=$('rolebadge');if(rb){rb.textContent=({Admin:'مشرف',Editor:'محرّر',Viewer:'مشاهد'})[S.role]+' · '+S.role;rb.style.display=''}
+  render()}
 function fillSel(){
   var cats=S.cats.slice();S.rows.forEach(function(r){if(r.Category&&cats.indexOf(r.Category)<0)cats.push(r.Category)});
   S.cats=cats;
@@ -193,7 +214,7 @@ function render(){
   if(!rows.length){$('out').innerHTML='<div class="empty">لا توجد نتائج. ابدأ بإضافة أول جهة اتصال ＋<br><small>No records</small></div>';return}
   if(S.view==='table'){
     $('out').innerHTML='<table><tr><th>الشركة</th><th>التصنيف</th><th>جهة الاتصال</th><th>الجوال</th><th>الهاتف / تحويلة</th><th>البريد</th><th>المدينة</th><th>الحالة</th><th></th></tr>'+
-    rows.map(function(r){return'<tr class="'+(r.Status==='غير نشط'?'inactive':'')+'"><td><b>'+esc(r.Company)+'</b><br><small>'+esc(r.Company_EN)+'</small></td><td>'+esc(r.Category)+'</td><td>'+esc(r.Contact_Name)+'<br><small>'+esc(r.Job_Title)+'</small></td><td class="l">'+esc(r.Mobile)+'</td><td class="l">'+esc(r.Phone)+(r.Extension?' ext '+esc(r.Extension):'')+'</td><td class="l">'+esc(r.Email)+'</td><td>'+esc(r.City)+'</td><td>'+esc(r.Status)+'</td><td><button class="sec" onclick="edit(\''+r.ID+'\')">✎</button></td></tr>'}).join('')+'</table>';
+    rows.map(function(r){return'<tr class="'+(r.Status==='غير نشط'?'inactive':'')+'"><td><b>'+esc(r.Company)+'</b><br><small>'+esc(r.Company_EN)+'</small></td><td>'+esc(r.Category)+'</td><td>'+esc(r.Contact_Name)+'<br><small>'+esc(r.Job_Title)+'</small></td><td class="l">'+esc(r.Mobile)+'</td><td class="l">'+esc(r.Phone)+(r.Extension?' ext '+esc(r.Extension):'')+'</td><td class="l">'+esc(r.Email)+'</td><td>'+esc(r.City)+'</td><td>'+esc(r.Status)+'</td><td>'+(S.perms.edit?'<button class="sec" onclick="edit(\''+r.ID+'\')">✎</button>':'')+'</td></tr>'}).join('')+'</table>';
     return;
   }
   S.groups=groupRows(rows);
@@ -207,7 +228,7 @@ function render(){
       (r.Email?'<a href="mailto:'+esc(r.Email)+'">✉ '+esc(r.Email)+'</a>':'')+
       (r.Website?'<a href="'+esc(/^https?:/i.test(r.Website)?r.Website:'https://'+r.Website)+'" target="_blank" rel="noopener">🌐 web</a>':'')+
       (r.Notes?'<div class="j">'+esc(r.Notes)+'</div>':'')+
-      '<div class="act"><button class="sec" onclick="edit(\''+r.ID+'\')">✎ تعديل</button>'+(S.admin?'<button class="dg" onclick="del(\''+r.ID+'\')">🗑</button>':'')+'</div></div>'}).join('')+'<button class="sec addc" onclick="addTo('+ci+')">＋ إضافة جهة اتصال لهذه الشركة</button></div>'
+      '<div class="act">'+(S.perms.edit?'<button class="sec" onclick="edit(\''+r.ID+'\')">✎ تعديل</button>':'')+(S.perms.del?'<button class="dg" onclick="del(\''+r.ID+'\')">🗑</button>':'')+'</div></div>'}).join('')+(S.perms.edit?'<button class="sec addc" onclick="addTo('+ci+')">＋ إضافة جهة اتصال لهذه الشركة</button>':'')+'</div>'
   }).join('')+'</div>';
 }
 function addTo(ci){
@@ -269,6 +290,19 @@ $('scf').onchange=function(){var f=this.files[0];if(!f)return;var st=$('scst');s
   loadTess(function(){shrink(f,function(c){st.textContent='⏳ جارٍ قراءة الكارت…';
     Tesseract.recognize(c,'ara+eng',{logger:function(m){if(m.status==='recognizing text')st.textContent='⏳ قراءة '+Math.round(m.progress*100)+'%'}}).then(function(r){
       var o=parseCard(r.data.text||''),n=fillCard(o);st.textContent=n?'✔ تمت تعبئة '+n+' حقول — راجعها قبل الحفظ':'لم يُتعرّف على بيانات، أدخلها يدويًا';inp.value=''}).catch(function(e){st.textContent='';inp.value='';fail(e)})})})};
+
+/* ---- Users & permissions (Admin) ---- */
+function roleSel(id,v){return'<select id="'+id+'">'+['Admin','Editor','Viewer'].map(function(r){return'<option'+(r===v?' selected':'')+'>'+r+'</option>'}).join('')+'</select>'}
+function renderUsers(u){
+  $('ul').innerHTML='<table><tr><th>البريد</th><th>الاسم</th><th>القطاع</th><th>الصلاحية</th><th>نشط</th><th></th></tr>'+u.map(function(x,i){
+    return'<tr><td class="l">'+esc(x.Email)+'</td><td>'+esc(x.Name)+'</td><td>'+esc(x.Sector)+'</td><td>'+roleSel('r'+i,x.Role)+'</td><td><input type="checkbox" id="a'+i+'"'+(String(x.Active).toLowerCase()==='no'?'':' checked')+'></td><td style="white-space:nowrap"><button class="sec" onclick="saveU('+i+')">حفظ</button> <button class="dg" onclick="delU('+i+')">🗑</button></td></tr>'}).join('')+'</table>';
+  S.users=u}
+function saveU(i){var x=S.users[i];run('saveUser',[{Email:x.Email,Name:x.Name,Sector:x.Sector,Role:$('r'+i).value,Active:$('a'+i).checked?'Yes':'No'}],function(u){renderUsers(u);toast('✔ تم حفظ الصلاحية')})}
+function delU(i){var x=S.users[i];if(!confirm('حذف '+x.Email+' من قائمة الصلاحيات؟ (سيفقد الدخول)'))return;run('removeUser',[x.Email],function(u){renderUsers(u);toast('تم الحذف')})}
+$('usr').onclick=function(){$('um').classList.add('on');$('ul').innerHTML='…';run('listUsers',[],renderUsers)};
+$('ux').onclick=function(){$('um').classList.remove('on')};
+$('ua').onclick=function(){var e=$('ue').value.trim().toLowerCase();if(!/^\S+@sr\.edu\.sa$/.test(e)){toast('البريد يجب أن يكون @sr.edu.sa');return}
+  run('saveUser',[{Email:e,Name:$('un').value,Sector:$('us').value,Role:$('ur').value,Active:'Yes'}],function(u){renderUsers(u);$('ue').value=$('un').value=$('us').value='';toast('✔ تمت إضافة المستخدم')})};
 function del(id){if(!confirm('حذف نهائي لجهة الاتصال؟ لا يمكن التراجع.'))return;run('remove',[id],function(d){S.rows=d.rows;fillSel();render();toast('تم الحذف')})}
 
 /* ---------- import (admins) ---------- */
