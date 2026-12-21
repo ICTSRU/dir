@@ -170,6 +170,20 @@ function filtered(){
     if(!q)return true;return F.some(function(k){return String(r[k]||'').toLowerCase().indexOf(q)>-1});
   });
 }
+
+var FREE=/^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|msn|aol|proton|protonmail)\./i;
+function normName(n){return String(n||'').toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/\b(co|company|ltd|llc|inc)\b\.?/g,'').replace(/شركة|مؤسسة/g,'').replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim()}
+function domOf(e){var m=String(e||'').toLowerCase().match(/@([a-z0-9.-]+\.[a-z]{2,})/);return m&&!FREE.test(m[1])?m[1].replace(/^(mail|email|ksa)\./,''):''}
+function groupRows(rows){
+  var byName={};rows.forEach(function(r){var d=domOf(r.Email);if(d)byName[normName(r.Company)]=d});
+  var g={},order=[];
+  rows.forEach(function(r){var key=domOf(r.Email)||byName[normName(r.Company)]||('n:'+normName(r.Company)||r.Company);
+    if(!g[key]){g[key]={rows:[],names:{}};order.push(key)}g[key].rows.push(r);g[key].names[r.Company]=(g[key].names[r.Company]||0)+1});
+  return order.map(function(k){var G=g[k],best='',bc=0;
+    Object.keys(G.names).forEach(function(n){var c=G.names[n];if(c>bc||(c===bc&&n.length<best.length)){best=n;bc=c}});
+    var first=G.rows.filter(function(r){return r.Company===best})[0]||G.rows[0];
+    return{name:best,rows:G.rows,first:first}}).sort(function(a,b){return a.name.localeCompare(b.name,'ar')});
+}
 function render(){
   var rows=filtered();
   var co=uniq(S.rows.map(function(r){return r.Company}));
@@ -182,10 +196,9 @@ function render(){
     rows.map(function(r){return'<tr class="'+(r.Status==='غير نشط'?'inactive':'')+'"><td><b>'+esc(r.Company)+'</b><br><small>'+esc(r.Company_EN)+'</small></td><td>'+esc(r.Category)+'</td><td>'+esc(r.Contact_Name)+'<br><small>'+esc(r.Job_Title)+'</small></td><td class="l">'+esc(r.Mobile)+'</td><td class="l">'+esc(r.Phone)+(r.Extension?' ext '+esc(r.Extension):'')+'</td><td class="l">'+esc(r.Email)+'</td><td>'+esc(r.City)+'</td><td>'+esc(r.Status)+'</td><td><button class="sec" onclick="edit(\''+r.ID+'\')">✎</button></td></tr>'}).join('')+'</table>';
     return;
   }
-  var g={};rows.forEach(function(r){(g[r.Company]=g[r.Company]||[]).push(r)});
-  S.names=Object.keys(g).sort();
-  $('out').innerHTML='<div class="grid">'+S.names.map(function(k,ci){
-    var a=g[k],f=a[0];
+  S.groups=groupRows(rows);
+  $('out').innerHTML='<div class="grid">'+S.groups.map(function(G,ci){
+    var k=G.name,a=G.rows,f=G.first;
     return'<div class="co"><h3><span>'+esc(k)+(f.Company_EN?'<small>'+esc(f.Company_EN)+'</small>':'')+'</span><span class="tag">'+esc(f.Category||'—')+'</span></h3>'+
     a.map(function(r){
       return'<div class="ct '+(r.Status==='غير نشط'?'inactive':'')+'"><div class="n">'+esc(r.Contact_Name||'—')+'</div><div class="j">'+esc(r.Job_Title)+(r.City?' · '+esc(r.City):'')+'</div>'+
@@ -198,7 +211,7 @@ function render(){
   }).join('')+'</div>';
 }
 function addTo(ci){
-  var k=S.names[ci],f=S.rows.filter(function(x){return x.Company===k})[0]||{Company:k};
+  var G=S.groups[ci],k=G.name,f=G.first;
   open_();$('mt').textContent='إضافة جهة اتصال — '+k;
   ['Company','Company_EN','Category','Website','City','Address'].forEach(function(x){if(f[x])$(x).value=f[x]});
   $('Contact_Name').focus();
