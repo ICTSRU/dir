@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.zip
+.clasp.json
+.clasprc.json
+.env
+node_modules/

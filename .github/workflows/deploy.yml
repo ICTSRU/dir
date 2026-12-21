@@ -1,0 +1,82 @@
+name: Deploy to Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'assets/**']
+  workflow_dispatch:
+    inputs:
+      major:
+        description: 'Bump major version (x.0)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: Install clasp
+        run: npm install -g @google/clasp
+
+      - name: Authenticate clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: Bump version
+        id: v
+        run: |
+          if [ "${{ inputs.major }}" = "true" ]; then A="--major"; else A=""; fi
+          NEW=$(python3 scripts/bump_version.py $A)
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+
+      - name: Configure clasp project
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: printf '{"scriptId":"%s","rootDir":"src"}' "$SCRIPT_ID" > .clasp.json
+
+      - name: Push code
+        run: clasp push --force
+
+      - name: Deploy new version to the live web app
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "v${{ steps.v.outputs.version }}"
+
+      - name: Snapshot release folder
+        run: |
+          V=v${{ steps.v.outputs.version }}
+          mkdir -p releases/$V
+          cp src/Code.gs src/Index.html src/appsscript.json CHANGELOG.md releases/$V/
+          rm -f .clasp.json
+
+      - name: Commit, tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=v${{ steps.v.outputs.version }}
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "release: $V [skip ci]"
+          git tag "$V"
+          git push origin HEAD:main --tags
+          (cd releases && zip -qr "../companies-directory-$V.zip" "$V")
+          awk '/^## v/{c++} c==1' CHANGELOG.md > /tmp/notes.md
+          gh release create "$V" "companies-directory-$V.zip" --title "$V" --notes-file /tmp/notes.md
