@@ -90,6 +90,7 @@ td.l{direction:ltr;text-align:left}
     <button class="sec" id="ex">⬇ تصدير CSV</button>
     <button class="sec" onclick="window.print()">🖨 طباعة</button>
     <button class="sec" id="imp" style="display:none">⬆ استيراد</button>
+    <button class="sec" id="addscan">📷 من كارت</button>
     <button id="add">＋ إضافة جهة اتصال</button>
   </div>
   <div id="out"></div>
@@ -97,6 +98,7 @@ td.l{direction:ltr;text-align:left}
 
 <div class="modal" id="m"><div class="box">
   <h2 id="mt">إضافة جهة اتصال</h2>
+  <div style="margin-bottom:8px"><button class="sec" type="button" id="scan">📷 قراءة من صورة كارت تعريف</button> <span id="scst" style="font-size:12px;color:var(--mu)"></span><input type="file" id="scf" accept="image/*" style="display:none"></div>
   <div class="f" id="form">
     <label>اسم الشركة *<input id="Company"></label>
     <label>Company name (EN)<input id="Company_EN" class="ltr"></label>
@@ -211,7 +213,7 @@ function open_(id){
   $('m').classList.add('on');
 }
 function edit(id){open_(id)}
-$('add').onclick=function(){open_()};$('cx').onclick=function(){$('m').classList.remove('on')};
+$('add').onclick=function(){open_()};$('addscan').onclick=function(){open_();$('scf').click()};$('cx').onclick=function(){$('m').classList.remove('on')};
 $('sv').onclick=function(){
   var o={ID:S.editId||''};F.forEach(function(k){o[k]=$(k).value});
   if(!o.Company.trim()){toast('اسم الشركة مطلوب');return}
@@ -220,6 +222,40 @@ $('sv').onclick=function(){
   google.script.run.withSuccessHandler(function(d){$('sv').disabled=false;S.rows=d.rows;fillSel();render();$('m').classList.remove('on');toast('✔ تم الحفظ')})
    .withFailureHandler(function(e){$('sv').disabled=false;fail(e)}).save(o);
 };
+
+/* ---- Business-card scan (client-side OCR, review before save) ---- */
+function loadTess(cb){if(window.Tesseract)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=cb;s.onerror=function(){$('scst').textContent='';toast('⚠ تعذّر تحميل محرك القراءة (تحقق من الاتصال)')};document.head.appendChild(s)}
+function normDigits(t){return t.replace(/[٠-٩]/g,function(d){return'٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)})}
+function parseCard(raw){
+  var t=normDigits(raw),o={},lines=t.split(/\n+/).map(function(l){return l.replace(/\s+/g,' ').trim()}).filter(function(l){return l.length>1}),used={};
+  var em=t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);if(em)o.Email=em[0].toLowerCase();
+  var wb=t.match(/(?:https?:\/\/)?(?:www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}[^\s]*/i);
+  if(!wb){var dm=t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'').match(/\b[A-Za-z0-9-]+\.(?:com|net|org|sa|edu|gov|io|ai|co)(?:\.[a-z]{2})?\b/i);if(dm)wb=dm}
+  if(wb)o.Website=wb[0].replace(/[.,;]+$/,'');
+  var ex=t.match(/(?:ext\.?|extension|تحويلة|داخلي)\s*[:.]?\s*(\d{1,6})/i);if(ex)o.Extension=ex[1];
+  var ph=[];lines.forEach(function(l,i){var m=l.match(/(?:\+|00)?\d[\d\s().-]{6,}\d/g);if(m&&!/@/.test(l)){m.forEach(function(x){var d=x.replace(/[^\d+]/g,'');if(d.length>=7&&d.length<=15)ph.push(d.replace(/^00/,'+'));});used[i]=1}});
+  ph.forEach(function(d){var n=d.replace(/^\+/,'');var mob=/^(966|0)?5\d{8}$/.test(n)||/^(971|20|962|965|973|974|968)\d{8,10}$/.test(n)&&/^\+?(9715|2010|2011|2012|2015|9627|965[569]|9733|974[3567]|9689)/.test(d);
+    if(mob&&!o.Mobile)o.Mobile=/^\+/.test(d)?d:(/^966/.test(d)?'+'+d:d);else if(!o.Phone&&d!==o.Mobile)o.Phone=/^\+/.test(d)?d:(/^966/.test(d)?'+'+d:d)});
+  var titleRx=/manager|director|engineer|head|officer|consultant|specialist|sales|executive|account|architect|developer|analyst|president|ceo|cto|cio|مدير|مهندس|رئيس|مستشار|أخصائي|اخصائي|مندوب|محاسب|مسؤول|منسق|خبير/i,
+      coRx=/\b(co\.?|company|ltd|llc|inc|group|corp|holding|solutions|systems|technolog|services|trading)\b|شركة|مؤسسة|مجموعة|القابضة|للتقنية|للحلول|للاتصالات/i;
+  lines.forEach(function(l,i){if(used[i])return;if(/@|www\.|https?:/i.test(l))return;
+    if(!o.Job_Title&&titleRx.test(l)&&l.length<70){o.Job_Title=l;used[i]=1;return}
+    if(!o.Company&&coRx.test(l)&&l.length<80){o.Company=l;used[i]=1;}});
+  lines.forEach(function(l,i){if(used[i]||o.Contact_Name)return;if(/[\d@]|www\./i.test(l))return;var w=l.split(' ');if(w.length>=2&&w.length<=4&&l.length<40){o.Contact_Name=l;used[i]=1}});
+  if(!o.Company&&o.Email){var d=o.Email.split('@')[1].split('.')[0];if(!/^(gmail|yahoo|hotmail|outlook|icloud)$/i.test(d))o.Company_EN=d.charAt(0).toUpperCase()+d.slice(1)}
+  var ad=lines.filter(function(l,i){return !used[i]&&/street|st\.|road|rd\.|riyadh|jeddah|dammam|p\.?o\.? ?box|tower|شارع|الرياض|جدة|الدمام|حي|ص\.ب/i.test(l)});if(ad.length)o.Address=ad.join(' ');
+  var cy=t.match(/Riyadh|Jeddah|Dammam|Makkah|Madinah|Dubai|Cairo|الرياض|جدة|الدمام|مكة|المدينة|دبي|القاهرة/i);if(cy)o.City=cy[0];
+  return o;
+}
+function fillCard(o){var n=0;['Company','Company_EN','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address'].forEach(function(k){if(o[k]&&!$(k).value){$(k).value=o[k];n++}});
+  if(o.Company&&!/[\u0600-\u06FF]/.test(o.Company)&&!$('Company_EN').value)$('Company_EN').value=o.Company;
+  return n}
+function shrink(file,cb){var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var m=1800,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;var x=c.getContext('2d');x.filter='grayscale(1) contrast(1.2)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c)};im.onerror=function(){toast('⚠ تعذّر فتح الصورة')};im.src=u}
+$('scan').onclick=function(){$('scf').click()};
+$('scf').onchange=function(){var f=this.files[0];if(!f)return;var st=$('scst');st.textContent='⏳ جارٍ تحميل محرك القراءة…';var inp=this;
+  loadTess(function(){shrink(f,function(c){st.textContent='⏳ جارٍ قراءة الكارت…';
+    Tesseract.recognize(c,'ara+eng',{logger:function(m){if(m.status==='recognizing text')st.textContent='⏳ قراءة '+Math.round(m.progress*100)+'%'}}).then(function(r){
+      var o=parseCard(r.data.text||''),n=fillCard(o);st.textContent=n?'✔ تمت تعبئة '+n+' حقول — راجعها قبل الحفظ':'لم يُتعرّف على بيانات، أدخلها يدويًا';inp.value=''}).catch(function(e){st.textContent='';inp.value='';fail(e)})})})};
 function del(id){if(!confirm('حذف نهائي لجهة الاتصال؟ لا يمكن التراجع.'))return;run('remove',[id],function(d){S.rows=d.rows;fillSel();render();toast('تم الحذف')})}
 
 /* ---------- import (admins) ---------- */
