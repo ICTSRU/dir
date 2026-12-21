@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.6 — 2026-12-21
+- Add bulk import with preview, automatic backup tab and per-batch undo (admins only)
+
 ## v1.5 — 2026-12-21
 - Link footer ITOC logo to the ITOC forms hub (landing page and platform)
 
