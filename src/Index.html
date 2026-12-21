@@ -88,6 +88,7 @@ td.l{direction:ltr;text-align:left}
     <button class="sec" id="vw">☰ عرض جدول</button>
     <button class="sec" id="ex">⬇ تصدير CSV</button>
     <button class="sec" onclick="window.print()">🖨 طباعة</button>
+    <button class="sec" id="imp" style="display:none">⬆ استيراد</button>
     <button id="add">＋ إضافة جهة اتصال</button>
   </div>
   <div id="out"></div>
@@ -111,7 +112,19 @@ td.l{direction:ltr;text-align:left}
     <label class="w">العنوان<input id="Address"></label>
     <label class="w">ملاحظات<textarea id="Notes" rows="2"></textarea></label>
   </div>
-  <datalist id="cities"></datalist>
+  <div class="modal" id="im"><div class="box">
+  <h2>استيراد جهات اتصال · Import</h2>
+  <p style="color:var(--mu);font-size:13px;margin:0 0 8px">ارفع ملف CSV بنفس أعمدة الدليل (Company, Company_EN, Category, Contact_Name, Job_Title, Mobile, Phone, Extension, Email, Website, City, Address, Notes, Status). لن يُكتب شيء قبل ضغط «تأكيد الاستيراد». يؤخذ نسخة احتياطية تلقائياً ويمكن التراجع.</p>
+  <input type="file" id="imf" accept=".csv,text/csv">
+  <div id="imsum" style="margin:10px 0;font-size:14px"></div>
+  <div style="max-height:40vh;overflow:auto"><table id="imt" style="display:none"></table></div>
+  <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap">
+    <button class="sec" id="imcancel">إلغاء · Cancel</button><button id="imgo" disabled>✔ تأكيد الاستيراد</button>
+  </div>
+  <h3 style="margin:16px 0 6px;color:var(--p)">آخر عمليات الاستيراد · Recent imports</h3>
+  <div id="imb" style="font-size:13px"></div>
+</div></div>
+<datalist id="cities"></datalist>
   <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
     <button class="sec" id="cx">إلغاء</button><button id="sv">💾 حفظ</button>
   </div>
@@ -132,7 +145,7 @@ function fail(e){toast('⚠ '+(e&&e.message?e.message:e))}
 function run(fn,args,ok){google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn].apply(null,args||[])}
 
 run('init',[],function(d){
-  S.rows=d.rows;S.cats=d.categories;S.admin=d.admin;
+  S.rows=d.rows;S.cats=d.categories;S.admin=d.admin;if(d.admin)$('imp').style.display='';
   $('ver').textContent='v'+d.version;$('fv').textContent='v'+d.version;
   $('who').textContent=d.user+(d.admin?' · مشرف':'');
   fillSel();render();
@@ -200,6 +213,31 @@ $('sv').onclick=function(){
    .withFailureHandler(function(e){$('sv').disabled=false;fail(e)}).save(o);
 };
 function del(id){if(!confirm('حذف نهائي لجهة الاتصال؟ لا يمكن التراجع.'))return;run('remove',[id],function(d){S.rows=d.rows;fillSel();render();toast('تم الحذف')})}
+
+/* ---------- import (admins) ---------- */
+var IM={rows:[],flags:[]};
+function parseCSV(t){var r=[],row=[],f='',q=false,i=0;t=t.replace(/^\uFEFF/,'');
+  for(;i<t.length;i++){var c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){row.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);f='';if(row.some(function(x){return x!==''}))r.push(row);row=[]}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);if(row.some(function(x){return x!==''}))r.push(row)}return r}
+function renderBatches(b){$('imb').innerHTML=(b&&b.length)?b.map(function(x){return'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #eee"><span class="ltr">'+esc(x.batch)+' · '+x.count+'</span><button class="dg" style="padding:3px 10px" onclick="undoB(\''+x.batch+'\')">↩ تراجع</button></div>'}).join(''):'<span style="color:var(--mu)">لا توجد عمليات استيراد</span>'}
+function undoB(b){if(!confirm('التراجع عن الدفعة '+b+'؟ سيتم حذف صفوفها فقط.'))return;run('undoImport',[b],function(d){S.rows=d.rows;fillSel();render();renderBatches(d.batches);toast('↩ تم التراجع — حُذف '+d.removed+' صف')})}
+function resetIm(){IM={rows:[],flags:[]};$('imf').value='';$('imsum').textContent='';$('imt').style.display='none';$('imgo').disabled=true}
+$('imp').onclick=function(){resetIm();$('im').classList.add('on');run('listBatches',[],renderBatches)};
+$('imcancel').onclick=function(){resetIm();$('im').classList.remove('on')};
+$('imf').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){
+  var a=parseCSV(rd.result);if(a.length<2){toast('الملف فارغ');return}
+  var H=a[0].map(function(x){return x.trim()});IM.rows=a.slice(1).map(function(r){var o={};H.forEach(function(h,i){o[h]=(r[i]||'').trim()});return o});
+  run('importPreview',[IM.rows],function(fl){IM.flags=fl;
+    var nw=fl.filter(function(x){return!x.duplicate&&!x.missingCompany}).length,du=fl.filter(function(x){return x.duplicate}).length;
+    $('imsum').innerHTML='<b>'+nw+'</b> جديد · <b>'+du+'</b> مكرر (سيُتجاهل) — من أصل '+fl.length;
+    $('imt').style.display='';$('imt').innerHTML='<tr><th>الشركة</th><th>جهة الاتصال</th><th>البريد</th><th>الحالة</th></tr>'+IM.rows.map(function(r,i){var x=fl[i];return'<tr class="'+(x.duplicate||x.missingCompany?'inactive':'')+'"><td>'+esc(r.Company)+'</td><td>'+esc(r.Contact_Name)+'</td><td class="l">'+esc(r.Email)+'</td><td>'+(x.missingCompany?'بدون اسم شركة':x.duplicate?'مكرر':'جديد')+'</td></tr>'}).join('');
+    $('imgo').disabled=nw===0})};rd.readAsText(f,'utf-8')};
+$('imgo').onclick=function(){if(!confirm('تأكيد إضافة الصفوف الجديدة؟ يمكن التراجع لاحقاً.'))return;this.disabled=true;
+  run('importRows',[IM.rows],function(d){S.rows=d.rows;fillSel();render();renderBatches(d.batches);resetIm();toast('✔ أُضيف '+d.added+' · تُجوهل '+d.skipped+(d.batch?' · الدفعة '+d.batch:''))})};
 $('ex').onclick=function(){
   var H=['Company','Company_EN','Category','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Status','Notes'];
   var c='\uFEFF'+H.join(',')+'\n'+filtered().map(function(r){return H.map(function(k){return'"'+String(r[k]||'').replace(/"/g,'""')+'"'}).join(',')}).join('\n');

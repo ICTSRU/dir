@@ -9,7 +9,7 @@ var ALLOWED_DOMAIN = 'sr.edu.sa';
 var ADMINS        = ['m.elmahdy@sr.edu.sa'];          // can delete + manage lists
 var SHEET_ID      = '1MNUvpltartNl8A0Iak0V3TbbWBQ38Qs8TAWQTBHD0ks';
 var TAB_DATA = 'Companies', TAB_LOG = 'AccessLog', TAB_LISTS = 'Lists';
-var HEADERS = ['ID','Company','Company_EN','Category','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Notes','Status','CreatedBy','CreatedAt','UpdatedBy','UpdatedAt'];
+var HEADERS = ['ID','Company','Company_EN','Category','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Notes','Status','CreatedBy','CreatedAt','UpdatedBy','UpdatedAt','ImportBatch'];
 var DEFAULT_CATS = ['مورد / Vendor','مقاول / Contractor','جهة حكومية / Government','شريك أكاديمي / Academic Partner','اتصالات / Telecom','استشارات / Consulting','أخرى / Other'];
 
 function ss_(){ return SpreadsheetApp.openById(SHEET_ID); }
@@ -67,6 +67,7 @@ function save(rec){
       var old = d.getRange(row,1,1,HEADERS.length).getValues()[0];
       out[HEADERS.indexOf('CreatedBy')] = old[HEADERS.indexOf('CreatedBy')];
       out[HEADERS.indexOf('CreatedAt')] = old[HEADERS.indexOf('CreatedAt')];
+      out[HEADERS.indexOf('ImportBatch')] = old[HEADERS.indexOf('ImportBatch')];
     } else {
       out[0] = 'C' + Utilities.formatDate(now,'UTC','yyMMddHHmmss') + Math.floor(Math.random()*90+10);
       out[HEADERS.indexOf('CreatedBy')] = e; out[HEADERS.indexOf('CreatedAt')] = now;
@@ -89,5 +90,74 @@ function remove(id){
     var vals = d.getRange(2,1,d.getLastRow()-1,1).getValues();
     for(var i=0;i<vals.length;i++){ if(String(vals[i][0])===String(id)){ d.deleteRow(i+2); break; } }
     return { rows:list_() };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- Bulk import with preview, backup and undo (admins only) ---------- */
+function norm_(s){ return String(s==null?'':s).trim().toLowerCase(); }
+function keyOf_(o){ return o.Email ? 'e:'+norm_(o.Email) : 'n:'+norm_(o.Company)+'|'+norm_(o.Contact_Name); }
+
+/** Dry run: tells the client which rows are new and which are duplicates. Writes nothing. */
+function importPreview(rows){
+  guard_(); var have = {}; list_().forEach(function(o){ have[keyOf_(o)] = 1; });
+  var seen = {}, res = [];
+  (rows||[]).forEach(function(r,i){
+    var k = keyOf_(r), dup = !!have[k] || !!seen[k]; seen[k] = 1;
+    res.push({ i:i, duplicate:dup, missingCompany: !String(r.Company||'').trim() });
+  });
+  return res;
+}
+
+/** Writes only the rows the user confirmed. Takes a backup tab first and tags rows with a batch id. */
+function importRows(rows){
+  var e = guard_(); if(!isAdmin_(e)) throw new Error('الاستيراد للمشرفين فقط — Admins only');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try{
+    setup();
+    var ss = ss_(), d = ss.getSheetByName(TAB_DATA), tz = Session.getScriptTimeZone(), now = new Date();
+    var batch = 'B' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss');
+    // 1) backup = full copy of the data tab before any change
+    var bk = d.copyTo(ss).setName('Backup_' + batch); bk.hideSheet();
+    var baks = ss.getSheets().filter(function(s){ return s.getName().indexOf('Backup_')===0; })
+      .sort(function(a,b){ return a.getName()<b.getName()?-1:1; });
+    while(baks.length > 10){ ss.deleteSheet(baks.shift()); }
+    // 2) append new, non-duplicate rows
+    var have = {}; list_().forEach(function(o){ have[keyOf_(o)] = 1; });
+    var out = [], skipped = 0, n = 0;
+    (rows||[]).forEach(function(r){
+      if(!String(r.Company||'').trim()){ skipped++; return; }
+      var k = keyOf_(r); if(have[k]){ skipped++; return; } have[k] = 1;
+      var o = HEADERS.map(function(h){ return r[h]==null?'':String(r[h]).trim(); });
+      o[0] = 'C' + Utilities.formatDate(now,'UTC','yyMMddHHmmss') + (100+n++);
+      o[HEADERS.indexOf('Status')] = o[HEADERS.indexOf('Status')] || 'نشط';
+      o[HEADERS.indexOf('CreatedBy')] = e; o[HEADERS.indexOf('CreatedAt')] = now;
+      o[HEADERS.indexOf('UpdatedBy')] = e; o[HEADERS.indexOf('UpdatedAt')] = now;
+      o[HEADERS.indexOf('ImportBatch')] = batch;
+      out.push(o);
+    });
+    if(out.length){
+      var start = d.getLastRow()+1;
+      ['Mobile','Phone','Extension'].forEach(function(h){ d.getRange(start,HEADERS.indexOf(h)+1,out.length,1).setNumberFormat('@'); });
+      d.getRange(start,1,out.length,HEADERS.length).setValues(out);
+    } else { ss.deleteSheet(bk); batch = ''; }
+    return { rows:list_(), added:out.length, skipped:skipped, batch:batch, batches:batches_() };
+  } finally { lock.releaseLock(); }
+}
+
+function batches_(){
+  var c = {}; list_().forEach(function(o){ if(o.ImportBatch){ c[o.ImportBatch] = (c[o.ImportBatch]||0)+1; } });
+  return Object.keys(c).sort().reverse().slice(0,10).map(function(b){ return { batch:b, count:c[b] }; });
+}
+function listBatches(){ guard_(); return batches_(); }
+
+/** Cancel an import: removes exactly the rows that carry that batch id. The Backup_<batch> tab stays as a safety copy. */
+function undoImport(batch){
+  var e = guard_(); if(!isAdmin_(e)) throw new Error('التراجع للمشرفين فقط — Admins only');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try{
+    var d = ss_().getSheetByName(TAB_DATA); if(d.getLastRow()<2) return { rows:[], removed:0, batches:[] };
+    var col = HEADERS.indexOf('ImportBatch')+1, vals = d.getRange(2,col,d.getLastRow()-1,1).getValues(), removed = 0;
+    for(var i=vals.length-1;i>=0;i--){ if(String(vals[i][0])===String(batch)){ d.deleteRow(i+2); removed++; } }
+    return { rows:list_(), removed:removed, batches:batches_() };
   } finally { lock.releaseLock(); }
 }
