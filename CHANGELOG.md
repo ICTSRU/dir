@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.1 — 2026-12-21
+- feat: users & roles (Admin/Editor/Viewer) with Users tab, access list seeded from ITOC team directory, user management UI; run as owner so listed users need no sheet access
+
 ## v2.0 — 2026-12-21
 - feat: merge contacts sharing the same email domain (or company name) into one card
 

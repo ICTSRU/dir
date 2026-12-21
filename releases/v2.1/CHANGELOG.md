@@ -1,0 +1,38 @@
+# Changelog — Companies Contact Directory
+## v2.1 — 2026-12-21
+- feat: users & roles (Admin/Editor/Viewer) with Users tab, access list seeded from ITOC team directory, user management UI; run as owner so listed users need no sheet access
+
+## v2.0 — 2026-12-21
+- feat: merge contacts sharing the same email domain (or company name) into one card
+
+## v1.9 — 2026-12-21
+- feat: scan business card photo (client-side OCR ara+eng), review before save
+
+## v1.8 — 2026-12-21
+- feat: add-contact button on each company card (prefilled company data)
+
+## v1.7 — 2026-12-21
+- Fix: auto-widen sheet to the new ImportBatch column (import/load failure); show load errors on the page
+
+## v1.6 — 2026-12-21
+- Add bulk import with preview, automatic backup tab and per-batch undo (admins only)
+
+## v1.5 — 2026-12-21
+- Link footer ITOC logo to the ITOC forms hub (landing page and platform)
+
+## v1.4 — 2026-12-21
+- Add branded ITOC landing page linking to the web app; fix README table
+
+## v1.3 — 2026-12-21
+- Add files via upload
+
+## v1.2 — 2026-12-21
+- Typography: Cairo (Google Fonts) for the whole UI; Cairo Bold (700) for titles, card headers, table headers, numbers and contact names. Fallback: Segoe UI / Tahoma.
+
+## v1.1 — 2026-12-21
+- Added official logos: SRU (right) and ICTD (left) in the white brand bar at 40px; ITOC at bottom-left of the footer. Logos are embedded (base64) so the Apps Script page needs no external files; PNG copies in assets/logos/.
+- Footer now uses the animated network pattern. Version bumped in page badge, Code.gs, README, package name.
+
+## v1.0 — 2026-12-21
+- First release: company/contact directory (cards + table), search across all fields, filters (category/city/status), add/edit, admin-only delete, CSV export, print.
+- Backend: Google Sheet (tabs Companies, AccessLog, Lists); sign-in restricted to @sr.edu.sa, every sign-in logged (email, date, time).
