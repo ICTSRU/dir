@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.0 — 2026-12-21
+- feat: merge contacts sharing the same email domain (or company name) into one card
+
 ## v1.9 — 2026-12-21
 - feat: scan business card photo (client-side OCR ara+eng), review before save
 
