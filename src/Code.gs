@@ -22,6 +22,8 @@ function guard_(){ var e = user_(); if(!allowed_(e)) throw new Error('غير م�
 function setup(){
   var ss = ss_();
   var d = ss.getSheetByName(TAB_DATA) || ss.getSheets()[0].setName(TAB_DATA);
+  // make sure the sheet is wide enough for every column (older sheets were created with fewer columns)
+  if(d.getMaxColumns() < HEADERS.length) d.insertColumnsAfter(d.getMaxColumns(), HEADERS.length - d.getMaxColumns());
   d.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setFontWeight('bold').setBackground('#4a1f8a').setFontColor('#fff');
   d.setFrozenRows(1);
   var l = ss.getSheetByName(TAB_LOG) || ss.insertSheet(TAB_LOG);

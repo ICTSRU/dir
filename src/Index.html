@@ -144,12 +144,12 @@ function toast(m){var t=$('t');t.textContent=m;t.style.display='block';setTimeou
 function fail(e){toast('⚠ '+(e&&e.message?e.message:e))}
 function run(fn,args,ok){google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn].apply(null,args||[])}
 
-run('init',[],function(d){
+google.script.run.withFailureHandler(function(e){$('out').innerHTML='<div class="empty" style="color:#c0392b">⚠ تعذّر تحميل البيانات · Failed to load<br><small class="ltr">'+esc(e&&e.message?e.message:e)+'</small></div>'}).withSuccessHandler(function(d){
   S.rows=d.rows;S.cats=d.categories;S.admin=d.admin;if(d.admin)$('imp').style.display='';
   $('ver').textContent='v'+d.version;$('fv').textContent='v'+d.version;
   $('who').textContent=d.user+(d.admin?' · مشرف':'');
   fillSel();render();
-});
+}).init();
 function fillSel(){
   var cats=S.cats.slice();S.rows.forEach(function(r){if(r.Category&&cats.indexOf(r.Category)<0)cats.push(r.Category)});
   S.cats=cats;
