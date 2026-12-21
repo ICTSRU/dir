@@ -58,6 +58,7 @@ td.l{direction:ltr;text-align:left}
 .denied{max-width:520px;margin:80px auto;background:#fff;padding:30px;border-radius:var(--r);text-align:center;border-top:5px solid var(--er)}
 @media print{.bar,.act,.tech:before,button{display:none!important}}
 @media(max-width:600px){.f{grid-template-columns:1fr}}
+.addc{width:100%;margin-top:10px;border-style:dashed}
 </style>
 </head>
 <body>
@@ -180,7 +181,8 @@ function render(){
     return;
   }
   var g={};rows.forEach(function(r){(g[r.Company]=g[r.Company]||[]).push(r)});
-  $('out').innerHTML='<div class="grid">'+Object.keys(g).sort().map(function(k){
+  S.names=Object.keys(g).sort();
+  $('out').innerHTML='<div class="grid">'+S.names.map(function(k,ci){
     var a=g[k],f=a[0];
     return'<div class="co"><h3><span>'+esc(k)+(f.Company_EN?'<small>'+esc(f.Company_EN)+'</small>':'')+'</span><span class="tag">'+esc(f.Category||'—')+'</span></h3>'+
     a.map(function(r){
@@ -190,8 +192,14 @@ function render(){
       (r.Email?'<a href="mailto:'+esc(r.Email)+'">✉ '+esc(r.Email)+'</a>':'')+
       (r.Website?'<a href="'+esc(/^https?:/i.test(r.Website)?r.Website:'https://'+r.Website)+'" target="_blank" rel="noopener">🌐 web</a>':'')+
       (r.Notes?'<div class="j">'+esc(r.Notes)+'</div>':'')+
-      '<div class="act"><button class="sec" onclick="edit(\''+r.ID+'\')">✎ تعديل</button>'+(S.admin?'<button class="dg" onclick="del(\''+r.ID+'\')">🗑</button>':'')+'</div></div>'}).join('')+'</div>'
+      '<div class="act"><button class="sec" onclick="edit(\''+r.ID+'\')">✎ تعديل</button>'+(S.admin?'<button class="dg" onclick="del(\''+r.ID+'\')">🗑</button>':'')+'</div></div>'}).join('')+'<button class="sec addc" onclick="addTo('+ci+')">＋ إضافة جهة اتصال لهذه الشركة</button></div>'
   }).join('')+'</div>';
+}
+function addTo(ci){
+  var k=S.names[ci],f=S.rows.filter(function(x){return x.Company===k})[0]||{Company:k};
+  open_();$('mt').textContent='إضافة جهة اتصال — '+k;
+  ['Company','Company_EN','Category','Website','City','Address'].forEach(function(x){if(f[x])$(x).value=f[x]});
+  $('Contact_Name').focus();
 }
 ['q','fc','fy','fs'].forEach(function(i){$(i).addEventListener('input',render)});
 $('vw').onclick=function(){S.view=S.view==='cards'?'table':'cards';this.textContent=S.view==='cards'?'☰ عرض جدول':'▦ عرض بطاقات';render()};
