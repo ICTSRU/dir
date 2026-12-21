@@ -1,10 +1,10 @@
 /**
  * Companies Contact Directory — دليل بيانات الاتصال للشركات
- * Version 1.7 · SRU ICTD / ITOC
+ * Version 1.8 · SRU ICTD / ITOC
  * Container-bound Apps Script (attached to the backend Google Sheet).
  * Deploy: Web app · Execute as "User accessing the web app" · Access "Anyone within sr.edu.sa".
  */
-var APP_VERSION   = '1.7';
+var APP_VERSION   = '1.8';
 var ALLOWED_DOMAIN = 'sr.edu.sa';
 var ADMINS        = ['m.elmahdy@sr.edu.sa'];          // can delete + manage lists
 var SHEET_ID      = '1MNUvpltartNl8A0Iak0V3TbbWBQ38Qs8TAWQTBHD0ks';

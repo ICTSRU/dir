@@ -1,5 +1,5 @@
 # Companies Contact Directory — دليل بيانات الاتصال للشركات
-Current version: **v1.7** · ITOC · IT Operations Center — Sulaiman Al Rajhi University
+Current version: **v1.8** · ITOC · IT Operations Center — Sulaiman Al Rajhi University
 
 Arabic RTL web platform (Google Apps Script + Google Sheets) for contact data of companies, vendors and partners. Access: @sr.edu.sa only; every sign-in logged to the `AccessLog` tab.
 

@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.8 — 2026-12-21
+- feat: add-contact button on each company card (prefilled company data)
+
 ## v1.7 — 2026-12-21
 - Fix: auto-widen sheet to the new ImportBatch column (import/load failure); show load errors on the page
 
