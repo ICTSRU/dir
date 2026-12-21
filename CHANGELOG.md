@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.7 — 2026-12-21
+- Fix: auto-widen sheet to the new ImportBatch column (import/load failure); show load errors on the page
+
 ## v1.6 — 2026-12-21
 - Add bulk import with preview, automatic backup tab and per-batch undo (admins only)
 
