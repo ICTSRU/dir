@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.5 — 2026-12-21
+- Link footer ITOC logo to the ITOC forms hub (landing page and platform)
+
 ## v1.4 — 2026-12-21
 - Add branded ITOC landing page linking to the web app; fix README table
 
