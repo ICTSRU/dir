@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v1.4 — 2026-12-21
+- Add branded ITOC landing page linking to the web app; fix README table
+
 ## v1.3 — 2026-12-21
 - Add files via upload
 
