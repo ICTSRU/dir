@@ -47,6 +47,8 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r)
 th{background:var(--p);color:#fff;padding:9px;text-align:right}td{padding:8px;border-bottom:1px solid #eee;vertical-align:top}
 td.l{direction:ltr;text-align:left}
 .empty{text-align:center;color:var(--mu);padding:40px;background:#fff;border-radius:var(--r)}
+.hbtn{background:#ffffff26;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:7px 14px;cursor:pointer;font:600 14px Cairo,sans-serif}.hbtn:hover{background:#ffffff40}
+#hmenu{display:none;position:fixed;z-index:10;background:#fff;color:var(--tx);border-radius:12px;box-shadow:0 8px 24px #0004;min-width:260px;padding:6px}#hmenu.on{display:block}#hmenu a{display:block;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--p)}#hmenu a:hover,#hmenu a:focus{background:#efeaf8;outline:0}#hmenu small{display:block;color:var(--mu);font-weight:400;direction:ltr;text-align:right}
 .modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:9;padding:12px}
 .modal.on{display:flex}.box{background:#fff;border-radius:var(--r);width:min(720px,100%);max-height:92vh;overflow:auto;padding:18px}
 .box h2{margin:0 0 12px;color:var(--p)}
@@ -72,8 +74,9 @@ td.l{direction:ltr;text-align:left}
 </div>
 <div class="tech"><div>
   <div><h1>📇 دليل بيانات الاتصال للشركات <span class="ver" id="ver">v3.0</span></h1><small>Companies Contact Directory — الإدارة التنفيذية للاتصالات وتقنية المعلومات</small></div>
-  <div id="who" style="font-size:13px"></div>
+  <div style="display:flex;align-items:center;gap:12px"><button id="hb" class="hbtn" aria-haspopup="true">❓ مساعدة · Help ▾</button><div id="who" style="font-size:13px"></div></div>
 </div></div>
+<div id="hmenu" role="menu"><a id="hv" role="menuitem" tabindex="0">▶ فيديو شرح المنصة <small>How-to video · 1:03</small></a></div>
 
 <? if (!allowed) { ?>
 <div class="denied"><h2>🔒 الدخول مقصور على حسابات الجامعة</h2><p>يرجى تسجيل الدخول بحساب <b dir="ltr">@sr.edu.sa</b> ثم إعادة المحاولة.</p><p dir="ltr">Access is restricted to SRU Google accounts.</p></div>
@@ -135,6 +138,11 @@ td.l{direction:ltr;text-align:left}
   <div id="qst" style="margin:8px 0;font-size:13px"></div>
   <input type="file" id="qf" accept="image/*" capture="environment" style="display:none">
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="sec" id="qup">🖼 رفع / التقاط صورة</button><button class="sec" id="qx">إغلاق</button></div>
+</div></div>
+<div class="modal" id="hvm"><div class="box" style="max-width:1100px;padding:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:var(--p)">▶ فيديو شرح المنصة · How-to video</h3><button class="sec" id="hvx">✕ إغلاق</button></div>
+  <video id="hvv" controls preload="none" style="width:100%;border-radius:10px;background:#000" playsinline></video>
+  <small style="color:var(--mu)">الفيديو بدون صوت · نصوص عربية وإنجليزية على الشاشة · Silent video with bilingual captions</small>
 </div></div>
 <div class="modal" id="um"><div class="box" style="max-width:860px">
   <h2>👥 المستخدمون والصلاحيات · Users &amp; permissions</h2>
@@ -412,6 +420,14 @@ function parseCSV(t){var r=[],row=[],f='',q=false,i=0;t=t.replace(/^\uFEFF/,'');
 function renderBatches(b){$('imb').innerHTML=(b&&b.length)?b.map(function(x){return'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #eee"><span class="ltr">'+esc(x.batch)+' · '+x.count+'</span><button class="dg" style="padding:3px 10px" onclick="undoB(\''+x.batch+'\')">↩ تراجع</button></div>'}).join(''):'<span style="color:var(--mu)">لا توجد عمليات استيراد</span>'}
 function undoB(b){if(!confirm('التراجع عن الدفعة '+b+'؟ سيتم حذف صفوفها فقط.'))return;run('undoImport',[b],function(d){S.rows=d.rows;fillSel();render();renderBatches(d.batches);toast('↩ تم التراجع — حُذف '+d.removed+' صف')})}
 function resetIm(){IM={rows:[],flags:[]};$('imf').value='';$('imsum').textContent='';$('imt').style.display='none';$('imgo').disabled=true}
+var HELP_VIDEO='https://ictsru.github.io/dir/assets/help/v1.0/how-to.mp4';
+function hmClose(){$('hmenu').classList.remove('on')}
+$('hb').onclick=function(e){e.stopPropagation();var m=$('hmenu');if(m.classList.toggle('on')){var r=$('hb').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.left)+'px'}};
+document.addEventListener('click',hmClose);
+$('hv').onclick=function(){hmClose();var v=$('hvv');if(!v.getAttribute('src'))v.src=HELP_VIDEO;$('hvm').classList.add('on')};
+$('hv').onkeydown=function(e){if(e.key==='Enter'||e.key===' ')this.click()};
+function hvClose(){$('hvm').classList.remove('on');$('hvv').pause()}
+$('hvx').onclick=hvClose;$('hvm').addEventListener('click',function(e){if(e.target===this)hvClose()});
 $('impm').onclick=function(){$('m').classList.remove('on');$('imp').onclick()};
 $('imp').onclick=function(){resetIm();$('im').classList.add('on');run('listBatches',[],renderBatches)};
 $('imcancel').onclick=function(){resetIm();$('im').classList.remove('on')};
