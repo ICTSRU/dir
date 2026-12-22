@@ -45,6 +45,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 
     <p>للدخول إلى الدليل سجّل الدخول بحساب الجامعة الرسمي.</p>
     <p class="ltr">Sign in with your official university account to continue.</p>
     <a class="go" id="go" href="https://script.google.com/a/macros/sr.edu.sa/s/AKfycbxxgHp6l1ihCLCMFuxh8Q8PdJrBW6_RP8oDPpzQiEasSIl_wVVt1S-sKZEOP1k1BXwc/exec">🔐 الدخول بحساب الجامعة · Sign in</a>
+    <div id="auto" style="margin:10px 0 0;font-size:13px;color:#6b6b80">⏳ جارٍ الدخول تلقائياً بحساب المتصفح… <a href="?noauto=1" style="color:#4a1f8a">إيقاف</a><br><span class="ltr">Signing you in with your browser account… <a href="?noauto=1" style="color:#4a1f8a">stop</a></span></div>
     <div class="note">الدخول مقصور على حسابات <b class="ltr">@sr.edu.sa</b> ويُسجَّل كل دخول.<br><span class="ltr">Access is restricted to @sr.edu.sa accounts; every sign-in is logged.</span></div>
   </div>
 </main>
@@ -54,6 +55,12 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 
 </div></div>
 <script>
 fetch('VERSION',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){document.getElementById('v').textContent='v'+t.trim()}).catch(function(){});
+(function(){
+  var q=location.search,a=document.getElementById('auto'),go=document.getElementById('go');
+  if(/noauto=1/.test(q)||/[?&]switch=1/.test(q)){a.style.display='none';return}
+  /* Auto sign-in: hand over to the Apps Script app; Google uses the account already signed in to this browser. */
+  setTimeout(function(){location.replace(go.href)},1200);
+})();
 </script>
 </body>
 </html>
