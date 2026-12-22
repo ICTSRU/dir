@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v3.2 — 2026-12-22
+- Help video: metadata preload, error fallback with open-in-new-tab link
+
 ## v3.1 — 2026-12-22
 - Help menu in header with how-to video (assets/help/v1.0)
 
