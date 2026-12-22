@@ -9,7 +9,7 @@ var ALLOWED_DOMAIN = 'sr.edu.sa';
 var ADMINS        = ['m.elmahdy@sr.edu.sa'];          // can delete + manage lists
 var SHEET_ID      = '1MNUvpltartNl8A0Iak0V3TbbWBQ38Qs8TAWQTBHD0ks';
 var TAB_DATA = 'Companies', TAB_LOG = 'AccessLog', TAB_LISTS = 'Lists';
-var HEADERS = ['ID','Company','Company_EN','Category','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Notes','Status','CreatedBy','CreatedAt','UpdatedBy','UpdatedAt','ImportBatch'];
+var HEADERS = ['ID','Company','Company_EN','Category','Contact_Name','Job_Title','Mobile','Phone','Extension','Email','Website','City','Address','Notes','Status','CreatedBy','CreatedAt','UpdatedBy','UpdatedAt','ImportBatch','Key'];
 var DEFAULT_CATS = ['مورد / Vendor','مقاول / Contractor','جهة حكومية / Government','شريك أكاديمي / Academic Partner','اتصالات / Telecom','استشارات / Consulting','أخرى / Other'];
 
 function ss_(){ return SpreadsheetApp.openById(SHEET_ID); }
@@ -121,6 +121,7 @@ function save(rec){
       out[HEADERS.indexOf('CreatedBy')] = old[HEADERS.indexOf('CreatedBy')];
       out[HEADERS.indexOf('CreatedAt')] = old[HEADERS.indexOf('CreatedAt')];
       out[HEADERS.indexOf('ImportBatch')] = old[HEADERS.indexOf('ImportBatch')];
+      if(rec.Key==null) out[HEADERS.indexOf('Key')] = old[HEADERS.indexOf('Key')];
     } else {
       out[0] = 'C' + Utilities.formatDate(now,'UTC','yyMMddHHmmss') + Math.floor(Math.random()*90+10);
       out[HEADERS.indexOf('CreatedBy')] = e; out[HEADERS.indexOf('CreatedAt')] = now;
@@ -132,6 +133,20 @@ function save(rec){
     ['Mobile','Phone','Extension'].forEach(function(h){ d.getRange(row,HEADERS.indexOf(h)+1).setNumberFormat('@'); });
     d.getRange(row,1,1,HEADERS.length).setValues([out]);
     return { rows:list_() };
+  } finally { lock.releaseLock(); }
+}
+
+/** Star / un-star a contact as a Key person (Editor+). Returns the new value. */
+function toggleKey(id){
+  guard_('Editor'); var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    var d = ss_().getSheetByName(TAB_DATA); if(d.getLastRow()<2) throw new Error('غير موجود');
+    var vals = d.getRange(2,1,d.getLastRow()-1,1).getValues(), col = HEADERS.indexOf('Key')+1;
+    for(var i=0;i<vals.length;i++){ if(String(vals[i][0])===String(id)){
+      var cell = d.getRange(i+2,col), nv = String(cell.getValue()).trim()==='Yes' ? '' : 'Yes';
+      cell.setValue(nv); return { id:id, key:nv };
+    } }
+    throw new Error('غير موجود');
   } finally { lock.releaseLock(); }
 }
 
