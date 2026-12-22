@@ -93,6 +93,7 @@ td.l{direction:ltr;text-align:left}
     <button class="sec" id="usr" style="display:none">👥 المستخدمون</button>
     <span id="rolebadge" class="tag" style="display:none;background:#efe9fa;color:var(--p);align-self:center"></span>
     <button class="sec" id="addscan">📷 من كارت</button>
+    <button class="sec" id="addqr">▦ من QR</button>
     <button id="add">＋ إضافة جهة اتصال</button>
   </div>
   <div id="out"></div>
@@ -100,7 +101,7 @@ td.l{direction:ltr;text-align:left}
 
 <div class="modal" id="m"><div class="box">
   <h2 id="mt">إضافة جهة اتصال</h2>
-  <div style="margin-bottom:8px"><button class="sec" type="button" id="scan">📷 قراءة من صورة كارت تعريف</button> <span id="scst" style="font-size:12px;color:var(--mu)"></span><input type="file" id="scf" accept="image/*" style="display:none"></div>
+  <div style="margin-bottom:8px"><button class="sec" type="button" id="scan">📷 قراءة من صورة كارت تعريف</button> <button class="sec" type="button" id="qrb">▦ قراءة QR</button> <span id="scst" style="font-size:12px;color:var(--mu)"></span><input type="file" id="scf" accept="image/*" style="display:none"></div>
   <div class="f" id="form">
     <label>اسم الشركة *<input id="Company"></label>
     <label>Company name (EN)<input id="Company_EN" class="ltr"></label>
@@ -122,7 +123,15 @@ td.l{direction:ltr;text-align:left}
     <button class="sec" id="cx">إلغاء</button><button id="sv">💾 حفظ</button>
   </div>
 </div></div>
-  <div class="modal" id="um"><div class="box" style="max-width:860px">
+  <div class="modal" id="qm"><div class="box" style="max-width:520px">
+  <h2>▦ قراءة QR · Scan QR</h2>
+  <p style="color:var(--mu);font-size:13px;margin:0 0 8px">يدعم QR جهات الاتصال (vCard / MECARD) وروابط الموقع والبريد والهاتف. وجّه الكاميرا للرمز أو ارفع صورة له.</p>
+  <video id="qv" playsinline muted style="width:100%;max-height:300px;background:#000;border-radius:10px;display:none"></video>
+  <div id="qst" style="margin:8px 0;font-size:13px"></div>
+  <input type="file" id="qf" accept="image/*" capture="environment" style="display:none">
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="sec" id="qup">🖼 رفع / التقاط صورة</button><button class="sec" id="qx">إغلاق</button></div>
+</div></div>
+<div class="modal" id="um"><div class="box" style="max-width:860px">
   <h2>👥 المستخدمون والصلاحيات · Users &amp; permissions</h2>
   <table style="font-size:12.5px;margin-bottom:10px"><tr><th>الصلاحية</th><th>عرض/بحث/تصدير</th><th>إضافة وتعديل</th><th>حذف</th><th>استيراد/تراجع</th><th>إدارة المستخدمين</th></tr>
   <tr><td><b>Admin</b> مشرف</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
@@ -171,7 +180,7 @@ google.script.run.withFailureHandler(function(e){$('out').innerHTML='<div class=
 }).init();
 function applyPerms(d){
   $('imp').style.display=S.perms.imp?'':'none';$('usr').style.display=S.perms.users?'':'none';
-  $('add').style.display=S.perms.edit?'':'none';$('addscan').style.display=S.perms.edit?'':'none';
+  $('add').style.display=S.perms.edit?'':'none';$('addqr').style.display=S.perms.edit?'':'none';$('addscan').style.display=S.perms.edit?'':'none';
   var rb=$('rolebadge');if(rb){rb.textContent=({Admin:'مشرف',Editor:'محرّر',Viewer:'مشاهد'})[S.role]+' · '+S.role;rb.style.display=''}
   render()}
 function fillSel(){
@@ -303,6 +312,58 @@ $('usr').onclick=function(){$('um').classList.add('on');$('ul').innerHTML='…';
 $('ux').onclick=function(){$('um').classList.remove('on')};
 $('ua').onclick=function(){var e=$('ue').value.trim().toLowerCase();if(!/^\S+@sr\.edu\.sa$/.test(e)){toast('البريد يجب أن يكون @sr.edu.sa');return}
   run('saveUser',[{Email:e,Name:$('un').value,Sector:$('us').value,Role:$('ur').value,Active:'Yes'}],function(u){renderUsers(u);$('ue').value=$('un').value=$('us').value='';toast('✔ تمت إضافة المستخدم')})};
+
+/* ---- QR reading: vCard / MECARD / url / mailto / tel ---- */
+function parseQR(t){
+  t=normDigits(String(t||'').trim());var o={},m;
+  if(/^BEGIN:VCARD/i.test(t)){
+    var L=t.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),fn='',nn='';
+    L.forEach(function(l){var i=l.indexOf(':');if(i<0)return;var key=l.slice(0,i).toUpperCase(),v=l.slice(i+1).trim(),b=key.split(';')[0];
+      if(b==='FN')fn=v;else if(b==='N'){var q=v.split(';');nn=((q[1]||'')+' '+(q[0]||'')).trim()}
+      else if(b==='ORG')o.Company=v.split(';')[0];
+      else if(b==='TITLE')o.Job_Title=v;
+      else if(b==='EMAIL'&&!o.Email)o.Email=v.toLowerCase();
+      else if(b==='URL'&&!o.Website)o.Website=v;
+      else if(b==='TEL'){var d=v.replace(/[^\d+]/g,'');if(/CELL|MOBILE/i.test(key)&&!o.Mobile)o.Mobile=d;else if(!o.Phone)o.Phone=d}
+      else if(b==='ADR'){var a=v.split(';');o.Address=a.filter(function(x,i){return x&&i!==3}).join(' ').trim();if(a[3])o.City=a[3]}
+      else if(b==='NOTE')o.Notes=v});
+    o.Contact_Name=fn||nn;
+  }else if(/^MECARD:/i.test(t)){
+    t.slice(7).split(/;(?!;)/).forEach(function(f){var i=f.indexOf(':');if(i<0)return;var k=f.slice(0,i).toUpperCase(),v=f.slice(i+1).replace(/\\([;:,\\])/g,'$1').replace(/;+$/,'').trim();
+      if(k==='N'){var q=v.split(',');o.Contact_Name=(q[1]?q[1]+' ':'')+q[0]}
+      else if(k==='TEL'){var d=v.replace(/[^\d+]/g,'');if(!o.Mobile&&/^(\+?966|0)?5/.test(d))o.Mobile=d;else if(!o.Phone)o.Phone=d}
+      else if(k==='EMAIL')o.Email=v.toLowerCase();else if(k==='URL')o.Website=v;else if(k==='ORG')o.Company=v;else if(k==='ADR')o.Address=v;else if(k==='NOTE')o.Notes=v});
+  }else if(m=t.match(/^mailto:([^?]+)/i)){o.Email=m[1].toLowerCase()}
+  else if(m=t.match(/^tel:(.+)/i)){var d2=m[1].replace(/[^\d+]/g,'');if(/^(\+?966|0)?5\d{8}$/.test(d2.replace(/^\+/,'')))o.Mobile=d2;else o.Phone=d2}
+  else if(/^https?:\/\//i.test(t)){o.Website=t}
+  else{var p=parseCard(t);Object.keys(p).forEach(function(k){o[k]=p[k]})}
+  Object.keys(o).forEach(function(k){if(!o[k])delete o[k]});return o;
+}
+var QR={stream:null,raf:0};
+function qrStop(){cancelAnimationFrame(QR.raf);if(QR.stream){QR.stream.getTracks().forEach(function(t){t.stop()});QR.stream=null}$('qv').style.display='none'}
+function qrDone(txt){qrStop();var o=parseQR(txt),n=fillCard(o);$('qm').classList.remove('on');
+  if(n){if(!$('m').classList.contains('on'))open_();toast('✔ تمت تعبئة '+n+' حقول من QR — راجعها قبل الحفظ');fillCard(o)}
+  else{toast('لم تُستخرج بيانات جهة اتصال من هذا الرمز');}
+}
+function loadJsQR(cb){if(window.jsQR)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=cb;s.onerror=function(){$('qst').textContent='⚠ تعذّر تحميل قارئ QR'};document.head.appendChild(s)}
+function decodeCanvas(c){var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),r=window.jsQR&&jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});return r&&r.data}
+function qrOpen(){
+  if(!$('m').classList.contains('on'))open_();
+  $('qm').classList.add('on');$('qst').textContent='⏳ تشغيل الكاميرا…';
+  loadJsQR(function(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('qst').textContent='الكاميرا غير متاحة هنا — استخدم زر «رفع / التقاط صورة».';return}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(st){
+      QR.stream=st;var v=$('qv');v.srcObject=st;v.style.display='block';v.play();$('qst').textContent='وجّه الكاميرا نحو رمز QR…';
+      var c=document.createElement('canvas');
+      (function tick(){if(!QR.stream)return;if(v.readyState>=2&&v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);var t=decodeCanvas(c);if(t){qrDone(t);return}}QR.raf=requestAnimationFrame(tick)})();
+    }).catch(function(){$('qst').textContent='تعذّر تشغيل الكاميرا (قد تكون محظورة داخل الصفحة) — استخدم زر «رفع / التقاط صورة».'});
+  });
+}
+$('qup').onclick=function(){$('qf').click()};
+$('qf').onchange=function(){var f=this.files[0],inp=this;if(!f)return;$('qst').textContent='⏳ قراءة الصورة…';
+  loadJsQR(function(){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var c=document.createElement('canvas'),r=Math.min(1,1600/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var t=decodeCanvas(c);inp.value='';if(t)qrDone(t);else $('qst').textContent='لم يُعثر على رمز QR في الصورة — جرّب صورة أوضح.'};im.src=u})};
+$('qx').onclick=function(){qrStop();$('qm').classList.remove('on')};
+$('qrb').onclick=qrOpen;$('addqr').onclick=function(){open_();qrOpen()};
 function del(id){if(!confirm('حذف نهائي لجهة الاتصال؟ لا يمكن التراجع.'))return;run('remove',[id],function(d){S.rows=d.rows;fillSel();render();toast('تم الحذف')})}
 
 /* ---------- import (admins) ---------- */
