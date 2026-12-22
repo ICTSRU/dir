@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v3.0 — 2026-12-22
+- Import from file inside add-contact dialog (Admin)
+
 ## v2.9 — 2026-12-22
 - Hide city/status filters and card/QR/import toolbar buttons
 
