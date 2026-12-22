@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.6 — 2026-12-22
+- fix: QR decoding for light-on-dark / gradient codes via adaptive threshold (verified on real WiSys card)
+
 ## v2.5 — 2026-12-22
 - fix: more robust QR image decoding (native BarcodeDetector, multi-scale, tiles, threshold)
 
