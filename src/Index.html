@@ -82,7 +82,8 @@ td.l{direction:ltr;text-align:left}
     <div class="st"><b id="s4">0</b><span>مدينة · Cities</span></div>
   </div>
   <div class="bar">
-    <input type="search" id="q" placeholder="ابحث بأي حقل: شركة، اسم، جوال، بريد، مدينة…  Search any field">
+    <input type="search" id="q" placeholder="بحث… Search">
+    <select id="qf" title="البحث في / Search in"><option value="company">شركة · Company</option><option value="name">اسم · Name</option><option value="mobile">جوال · Mobile</option><option value="other">أخرى · Other (كل الحقول)</option></select>
     <select id="fc"><option value="">كل التصنيفات</option></select>
     <select id="fy"><option value="">كل المدن</option></select>
     <select id="fs"><option value="">كل الحالات</option><option>نشط</option><option>غير نشط</option></select>
@@ -193,11 +194,12 @@ function fillSel(){
   $('cities').innerHTML=cities.map(function(c){return'<option value="'+esc(c)+'">'}).join('');
 }
 function uniq(a){var o={};a.forEach(function(x){if(x)o[x]=1});return Object.keys(o).sort()}
+var QF={company:['Company','Company_EN'],name:['Contact_Name'],mobile:['Mobile','Phone','Extension']};
 function filtered(){
   var q=$('q').value.trim().toLowerCase(),c=$('fc').value,y=$('fy').value,s=$('fs').value;
   return S.rows.filter(function(r){
     if(c&&r.Category!==c)return false;if(y&&r.City!==y)return false;if(s&&(r.Status||'نشط')!==s)return false;
-    if(!q)return true;return F.some(function(k){return String(r[k]||'').toLowerCase().indexOf(q)>-1});
+    if(!q)return true;var qf=$('qf').value,ks=QF[qf]||F;return ks.some(function(k){return String(r[k]||'').toLowerCase().indexOf(q)>-1});
   });
 }
 
@@ -246,7 +248,7 @@ function addTo(ci){
   ['Company','Company_EN','Category','Website','City','Address'].forEach(function(x){if(f[x])$(x).value=f[x]});
   $('Contact_Name').focus();
 }
-['q','fc','fy','fs'].forEach(function(i){$(i).addEventListener('input',render)});
+['q','qf','fc','fy','fs'].forEach(function(i){$(i).addEventListener('input',render)});
 $('vw').onclick=function(){S.view=S.view==='cards'?'table':'cards';this.textContent=S.view==='cards'?'☰ عرض جدول':'▦ عرض بطاقات';render()};
 function open_(id){
   S.editId=id||null;var r=id?S.rows.filter(function(x){return x.ID===id})[0]:{Status:'نشط'};
