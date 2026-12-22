@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.7 — 2026-12-22
+- Search: field selector (company default, name, mobile, other)
+
 ## v2.6 — 2026-12-22
 - fix: QR decoding for light-on-dark / gradient codes via adaptive threshold (verified on real WiSys card)
 
