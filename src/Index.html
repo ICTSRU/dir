@@ -141,7 +141,8 @@ td.l{direction:ltr;text-align:left}
 </div></div>
 <div class="modal" id="hvm"><div class="box" style="max-width:1100px;padding:12px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:var(--p)">▶ فيديو شرح المنصة · How-to video</h3><button class="sec" id="hvx">✕ إغلاق</button></div>
-  <video id="hvv" controls preload="none" style="width:100%;border-radius:10px;background:#000" playsinline></video>
+  <video id="hvv" controls preload="metadata" style="width:100%;border-radius:10px;background:#000" playsinline></video>
+  <div id="hve" style="display:none;margin:8px 0;padding:10px;background:#fdecea;border-radius:8px;color:#a12a1f;font-size:14px">تعذّر تشغيل الفيديو داخل الصفحة. <a id="hvl" target="_blank" rel="noopener" style="font-weight:700;color:var(--p)">افتح الفيديو في نافذة جديدة ↗</a> · Could not play inline — open in a new tab.</div>
   <small style="color:var(--mu)">الفيديو بدون صوت · نصوص عربية وإنجليزية على الشاشة · Silent video with bilingual captions</small>
 </div></div>
 <div class="modal" id="um"><div class="box" style="max-width:860px">
@@ -424,7 +425,8 @@ var HELP_VIDEO='https://ictsru.github.io/dir/assets/help/v1.0/how-to.mp4';
 function hmClose(){$('hmenu').classList.remove('on')}
 $('hb').onclick=function(e){e.stopPropagation();var m=$('hmenu');if(m.classList.toggle('on')){var r=$('hb').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.left)+'px'}};
 document.addEventListener('click',hmClose);
-$('hv').onclick=function(){hmClose();var v=$('hvv');if(!v.getAttribute('src'))v.src=HELP_VIDEO;$('hvm').classList.add('on')};
+$('hv').onclick=function(){hmClose();var v=$('hvv');$('hve').style.display='none';$('hvl').href=HELP_VIDEO;if(!v.getAttribute('src'))v.src=HELP_VIDEO;else v.load();$('hvm').classList.add('on')}
+$('hvv').addEventListener('error',function(){$('hve').style.display='block'});;
 $('hv').onkeydown=function(e){if(e.key==='Enter'||e.key===' ')this.click()};
 function hvClose(){$('hvm').classList.remove('on');$('hvv').pause()}
 $('hvx').onclick=hvClose;$('hvm').addEventListener('click',function(e){if(e.target===this)hvClose()});
