@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.8 — 2026-12-22
+- Key person star, key-persons tile, clickable dashboard tiles
+
 ## v2.7 — 2026-12-22
 - Search: field selector (company default, name, mobile, other)
 
