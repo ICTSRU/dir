@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.4 — 2026-12-22
+- feat: read contact data from QR codes (vCard/MECARD/url/mailto/tel), camera or image upload
+
 ## v2.3 — 2026-12-22
 - feat: automatic sign-in from landing page (redirect after 1.2s; ?noauto=1 to stay)
 
