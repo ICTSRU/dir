@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v3.1 — 2026-12-22
+- Help menu in header with how-to video (assets/help/v1.0)
+
 ## v3.0 — 2026-12-22
 - Import from file inside add-contact dialog (Admin)
 
