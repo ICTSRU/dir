@@ -22,6 +22,8 @@ body{margin:0;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:
 .wrap{max-width:1250px;margin:0 auto;padding:18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
 .st{background:#fff;border-radius:var(--r);padding:14px;box-shadow:0 1px 4px #0001;border-top:4px solid var(--p)}
+/* hidden from UI by request (v2.9): city/status filters, scan-card, QR and import buttons */
+#fy,#fs,#addscan,#addqr,#imp{display:none!important}
 .st.clk{cursor:pointer;transition:transform .12s,box-shadow .12s}.st.clk:hover{transform:translateY(-2px);box-shadow:0 4px 12px #0002}.st.on{border-top-color:#f5a623;background:#fff8e6}.st.on b{color:#b87500}
 .star{background:none;border:0;cursor:pointer;font-size:19px;line-height:1;padding:0 2px;color:#bbb}.star.on{color:#f5a623}.ct.key{border-inline-start:3px solid #f5a623;background:#fffbf0}
 .st b{font-size:26px;color:var(--p)}.st span{display:block;color:var(--mu);font-size:13px}
