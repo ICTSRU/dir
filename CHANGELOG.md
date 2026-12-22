@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.3 — 2026-12-22
+- feat: automatic sign-in from landing page (redirect after 1.2s; ?noauto=1 to stay)
+
 ## v2.2 — 2026-12-21
 - fix: users and import modals were nested inside the hidden add-contact modal, so they never displayed
 
