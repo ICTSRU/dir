@@ -360,8 +360,22 @@ function qrOpen(){
   });
 }
 $('qup').onclick=function(){$('qf').click()};
-$('qf').onchange=function(){var f=this.files[0],inp=this;if(!f)return;$('qst').textContent='⏳ قراءة الصورة…';
-  loadJsQR(function(){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var c=document.createElement('canvas'),r=Math.min(1,1600/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var t=decodeCanvas(c);inp.value='';if(t)qrDone(t);else $('qst').textContent='لم يُعثر على رمز QR في الصورة — جرّب صورة أوضح.'};im.src=u})};
+function qcrop(im,sx,sy,sw,sh,maxW){var r=Math.min(1,maxW/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*r));c.height=Math.max(1,Math.round(sh*r));var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+function qgray(c,k){var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){var g=.3*a[i]+.59*a[i+1]+.11*a[i+2];g=g>k?255:0;a[i]=a[i+1]=a[i+2]=g}x.putImageData(d,0,0);return c}
+function decodeImage(im){ /* whole image at several scales, then overlapping native-resolution tiles, then thresholded */
+  var W=im.width,H=im.height,t,m,k,f,i,j;
+  for(var a=0;a<[1600,1000,700,2400,420].length;a++){m=[1600,1000,700,2400,420][a];t=decodeCanvas(qcrop(im,0,0,W,H,m));if(t)return t}
+  var fs=[0.5,0.34];
+  for(var q=0;q<fs.length;q++){f=fs[q];var tw=W*f,th=H*f,nx=Math.ceil(1/f)+1;
+    for(i=0;i<nx;i++)for(j=0;j<nx;j++){t=decodeCanvas(qcrop(im,Math.min(W-tw,i*(W-tw)/(nx-1)),Math.min(H-th,j*(H-th)/(nx-1)),tw,th,2000));if(t)return t}}
+  var ks=[110,150];for(var z=0;z<ks.length;z++){t=decodeCanvas(qgray(qcrop(im,0,0,W,H,1200),ks[z]));if(t)return t}
+  return null}
+$('qf').onchange=function(){var f=this.files[0],inp=this;if(!f)return;$('qst').textContent='⏳ قراءة الصورة… (قد تستغرق بضع ثوانٍ)';
+  loadJsQR(function(){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){
+    function fin(t){URL.revokeObjectURL(u);inp.value='';if(t)qrDone(t);else $('qst').textContent='لم يُعثر على رمز QR في الصورة ('+im.width+'×'+im.height+'). قرّب الرمز ليملأ جزءاً أكبر من الصورة، وتجنّب الانعكاس والاهتزاز.'}
+    function viaJs(){setTimeout(function(){var t=null;try{t=decodeImage(im)}catch(e){}fin(t)},30)}
+    if(window.BarcodeDetector){try{new BarcodeDetector({formats:['qr_code']}).detect(im).then(function(r){if(r&&r.length&&r[0].rawValue)fin(r[0].rawValue);else viaJs()}).catch(viaJs)}catch(e){viaJs()}}else viaJs()};
+    im.onerror=function(){$('qst').textContent='تعذّر فتح الصورة';inp.value=''};im.src=u})};
 $('qx').onclick=function(){qrStop();$('qm').classList.remove('on')};
 $('qrb').onclick=qrOpen;$('addqr').onclick=function(){open_();qrOpen()};
 function del(id){if(!confirm('حذف نهائي لجهة الاتصال؟ لا يمكن التراجع.'))return;run('remove',[id],function(d){S.rows=d.rows;fillSel();render();toast('تم الحذف')})}
