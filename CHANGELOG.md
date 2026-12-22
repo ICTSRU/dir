@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.9 — 2026-12-22
+- Hide city/status filters and card/QR/import toolbar buttons
+
 ## v2.8 — 2026-12-22
 - Key person star, key-persons tile, clickable dashboard tiles
 
