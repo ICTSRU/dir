@@ -1,4 +1,7 @@
 # Changelog — Companies Contact Directory
+## v2.5 — 2026-12-22
+- fix: more robust QR image decoding (native BarcodeDetector, multi-scale, tiles, threshold)
+
 ## v2.4 — 2026-12-22
 - feat: read contact data from QR codes (vCard/MECARD/url/mailto/tel), camera or image upload
 
